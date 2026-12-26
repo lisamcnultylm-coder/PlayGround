@@ -87,17 +87,39 @@ function draw(){ctx.clearRect(0,0,W,H);drawBackground();if(mode==='build')drawGr
 }
 function buildBody(){playerBody.clear();for(const k of blocks.keys())playerBody.add(k);player.x=4.15;player.jump=0;player.vy=0;got.clear();portalOpen=false}
 function wake(){if(mode==='build'){buildBody();document.getElementById('count').textContent='0 / 3';mode='play';document.getElementById('modeLabel').textContent='alive';document.getElementById('modeDot').style.background='#f2a768';document.getElementById('stageTitle').textContent='Your buddy is awake!';document.getElementById('stageSub').textContent='Guide them through the meadow. Gather all 3 sprouts to open the way home.';document.getElementById('hint').textContent='Arrows / A D to move · Space to hop';document.getElementById('wake').innerHTML='BACK TO BUILD <span>↶</span>';document.getElementById('wake').classList.add('secondary');document.getElementById('wake').classList.remove('primary');document.getElementById('toolLabel').textContent='YOUR BUDDY';document.querySelectorAll('.tool').forEach(b=>b.disabled=true);toast('A tiny life stirs inside the blocks! ✨')}else{mode='build';got.clear();portalOpen=false;document.getElementById('count').textContent='0 / 3';document.getElementById('modeLabel').textContent='workshop';document.getElementById('modeDot').style.background='#80c263';document.getElementById('stageTitle').textContent='A little something is taking shape';document.getElementById('stageSub').textContent='Place blocks around the glowing heart, then bring your buddy to life.';document.getElementById('stageTitle').textContent='A little something is taking shape';document.getElementById('stageSub').textContent='Place blocks around the glowing heart, then bring your buddy to life.';document.getElementById('hint').textContent='Click the grid to build';document.getElementById('wake').innerHTML='WAKE IT <span>↗</span>';document.getElementById('wake').classList.add('primary');document.getElementById('wake').classList.remove('secondary');document.getElementById('toolLabel').textContent='BLOCKS';document.querySelectorAll('.tool').forEach(b=>b.disabled=false);toast('Make a few finishing touches!')}}
-function reset(){if(mode!=='build'){mode='play';wake()}mode='build';blocks.clear();put(4,6,'core');put(3,6,'moss');put(5,6,'moss');put(3,5,'moss');put(4,5,'moss');put(5,5,'moss');put(3,4,'eye');put(4,4,'flower');put(5,4,'eye');put(4,7,'wood');playerBody.clear();got.clear();portalOpen=false;player.x=4.15;document.getElementById('count').textContent='0 / 3';toast('Fresh start. What will you make?')}
-document.getElementById('wake').addEventListener('click',wake);document.getElementById('reset').addEventListener('click',reset);
+function reset(){
+ mode='build';
+ blocks.clear();
+ put(4,6,'core');put(3,6,'moss');put(5,6,'moss');put(3,5,'moss');put(4,5,'moss');put(5,5,'moss');put(3,4,'eye');put(4,4,'flower');put(5,4,'eye');put(4,7,'wood');
+ playerBody.clear();got.clear();portalOpen=false;player.x=4.15;player.jump=0;player.vy=0;
+ document.getElementById('count').textContent='0 / 3';
+ document.getElementById('modeLabel').textContent='workshop';document.getElementById('modeDot').style.background='#80c263';
+ document.getElementById('stageTitle').textContent='A little something is taking shape';document.getElementById('stageSub').textContent='Place blocks around the glowing heart, then bring your buddy to life.';
+ document.getElementById('hint').textContent='Click the grid to build';document.getElementById('wake').innerHTML='WAKE IT <span>↗</span>';document.getElementById('wake').classList.add('primary');document.getElementById('wake').classList.remove('secondary');document.getElementById('toolLabel').textContent='BLOCKS';document.querySelectorAll('.tool').forEach(b=>b.disabled=false);
+ toast('Fresh start. What will you make?')
+}
+document.getElementById('wake').addEventListener('click',()=>{if(mode==='win'){reset()}else{wake()}});document.getElementById('reset').addEventListener('click',reset);
 document.querySelectorAll('.tool').forEach(btn=>btn.addEventListener('click',()=>{selected=btn.dataset.type;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b===btn))}));
 function pointer(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 canvas.addEventListener('pointerdown',e=>{if(mode!=='build')return;const p=pointer(e),x=Math.floor((p.x-OX)/S),y=Math.floor((p.y-OY)/S);if(x<2||x>6||y<3||y>7)return;if(x===4&&y===6){toast('The heart keeps your friend alive 💚');return}if(selected==='erase')blocks.delete(key(x,y));else put(x,y,selected);});
-function update(dt){time+=dt;if(mode!=='play')return;let dir=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);if(dir){player.x+=dir*dt*4.4;player.face=dir}player.x=Math.max(2.1,Math.min(17.25,player.x));player.vy-=24*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;
+function update(dt){
+ time+=dt;if(mode!=='play')return;
+ let dir=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+ if(dir){player.x+=dir*dt*4.4;player.face=dir}
+ player.x=Math.max(2.1,Math.min(17.25,player.x));
+ if(player.jump>0){player.vy-=24*dt;player.jump+=player.vy*dt;if(player.jump<=0){player.jump=0;player.vy=0}}
  sprouts.forEach((s,i)=>{if(got.has(i))return;if(Math.abs(player.x-s.x)<.72&&player.jump<70){got.add(i);document.getElementById('count').textContent=`${got.size} / 3`;toast(got.size===3?'All the sprouts! The path home is open! ✨':'A sprout for your little friend! ✦');if(got.size===3)portalOpen=true}});
- if(portalOpen&&player.x>16.5){mode='win';setTimeout(()=>{if(mode!=='win')return;document.getElementById('stageTitle').textContent='You made a little wild wonder';document.getElementById('stageSub').textContent='Your buddy found their way home. Build another friend and see what they can do!';document.getElementById('hint').textContent='Hit “Start over” to create again';document.getElementById('wake').textContent='PLAY AGAIN ↗';toast('A new friend, a whole new adventure!')},200)}
+ if(portalOpen&&player.x>16.5){
+  mode='win';
+  document.getElementById('stageTitle').textContent='You made a little wild wonder';
+  document.getElementById('stageSub').textContent='Your buddy found their way home. Build another friend and see what they can do!';
+  document.getElementById('hint').textContent='Start a new creation';
+  document.getElementById('wake').innerHTML='PLAY AGAIN <span>↗</span>';document.getElementById('wake').className='btn primary';
+  toast('A new friend, a whole new adventure!');
+ }
 }
 function loop(ts){let dt=Math.min(.04,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup'].includes(k))e.preventDefault();keys[e.key]=true;keys[k]=true;if(mode==='play'&&(k===' '||k==='arrowup'||k==='w')&&player.jump===0){player.vy=8.4;player.jump=1}});window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup'].includes(k))e.preventDefault();keys[e.key]=true;keys[k]=true;if(mode==='play'&&(k===' '||k==='arrowup'||k==='w')&&player.jump===0){player.vy=8.4;player.jump=.001}});window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
 // Simple touch movement zones make the game comfortable on phones.
 let touchStart=null;canvas.addEventListener('touchstart',e=>{if(mode!=='play')return;let t=e.changedTouches[0],r=canvas.getBoundingClientRect(),x=(t.clientX-r.left)/r.width*W;touchStart={x,t:t.identifier};if(x<W*.35)keys.ArrowLeft=true;else if(x<W*.68)keys.ArrowRight=true;else if(player.jump===0){player.vy=8.4;player.jump=1}},{passive:true});canvas.addEventListener('touchend',()=>{keys.ArrowLeft=false;keys.ArrowRight=false;touchStart=null},{passive:true});
 })();
